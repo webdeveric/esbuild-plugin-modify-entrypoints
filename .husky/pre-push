@@ -1,6 +1,6 @@
 origin="${1:-origin}"
 
-numberOfTsFiles=$(git diff --stat --cached ${origin}/master --name-only | grep -E "(\.tsx?|tsconfig\.json)$" | wc -l)
+numberOfTsFiles=$(git diff --stat --cached ${origin}/main --name-only | grep -E "(\.tsx?|tsconfig[^/]*\.json)$" | wc -l)
 
 if [ "$numberOfTsFiles" = "0" ]; then
   echo "No TypeScript files found. Skipping typecheck."
