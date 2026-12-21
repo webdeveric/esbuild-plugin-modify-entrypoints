@@ -1,13 +1,9 @@
-import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 import { build } from 'esbuild';
 
 import { modifyEntrypointsPlugin, PLUGIN_NAME } from './plugin.js';
-
-// eslint-disable-next-line @typescript-eslint/naming-convention
-const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 describe.concurrent('modifyEntrypointsPlugin()', () => {
   it('Returns an esbuild plugin', () => {
@@ -38,7 +34,7 @@ describe.concurrent('modifyEntrypointsPlugin()', () => {
       const results = await build({
         write: false,
         format: 'esm',
-        entryPoints: [resolve(__dirname, '../fixtures/test.js')],
+        entryPoints: [resolve(import.meta.dirname, '../fixtures/test.js')],
         plugins: [
           modifyEntrypointsPlugin(
             ({ contents }) => {
@@ -60,6 +56,32 @@ describe.concurrent('modifyEntrypointsPlugin()', () => {
 
       expect(text?.startsWith('console.log("First");')).toBeTruthy();
       expect(text?.endsWith('console.log("Last");')).toBeTruthy();
+    });
+
+    it('Does not modify modules resolved with a kind other than entry-point', async () => {
+      const entryPoint = resolve(import.meta.dirname, '../fixtures/with-import.js');
+
+      const fn = vi.fn(({ contents }) => {
+        return {
+          contents: `console.log('Modified');\n${contents}`,
+        };
+      });
+
+      const results = await build({
+        write: false,
+        bundle: true,
+        format: 'esm',
+        entryPoints: [entryPoint],
+        plugins: [modifyEntrypointsPlugin(fn)],
+      });
+
+      expect(fn).toHaveBeenCalledTimes(1);
+      expect(fn).toHaveBeenCalledWith(expect.objectContaining({ path: entryPoint }));
+
+      const text = results.outputFiles?.at(0)?.text ?? '';
+
+      expect(text).toContain('Hello from an imported module');
+      expect(text.match(/console\.log\("Modified"\)/g)).toHaveLength(1);
     });
   });
 });

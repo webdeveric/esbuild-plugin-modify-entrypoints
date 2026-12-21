@@ -1,29 +1,80 @@
 name: Node.js CI
 
-on:
-  push:
-    branches: ["master"]
-  pull_request:
-    branches: ["master"]
+on: [push]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  HUSKY: 0
+
+permissions:
+  contents: read # for checkout
+
 jobs:
-  build:
+  core:
+    name: Continuous Integration Core Checks
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x, 22.x]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: "pnpm"
-      - run: pnpm install
-      - run: pnpm build
-      - run: pnpm coverage
+          cache: true
+          install: false # Audit before installing dependencies
+
+      - name: Audit dependencies
+        run: pnpm audit --audit-level=moderate --prod
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify registry signatures for installed packages
+        run: pnpm audit signatures
+
+      - name: Check spelling
+        run: pnpm spellcheck
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Linting
+        run: pnpm lint
+
+      - name: Building
+        run: pnpm build
+
+      - name: Validate package exports
+        run: pnpm exec validate-package-exports --check --strict-module-type --reporter=github
+
+      - name: Testing
+        run: pnpm coverage
+
+  tests:
+    needs: core
+    name: Continuous Integration Tests
+    strategy:
+      fail-fast: true
+      matrix:
+        esbuild: ['0.15', latest]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+
+      - name: Install specific dependency versions
+        run: pnpm add -D esbuild@${{ matrix.esbuild }}
+
+      - name: Verify registry signatures for installed packages
+        run: pnpm audit signatures
+
+      - name: Test
+        run: pnpm coverage

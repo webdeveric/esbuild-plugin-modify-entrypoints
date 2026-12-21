@@ -2,6 +2,7 @@
   "version": "0.2",
   "language": "en",
   "words": [
+    "commitlint",
     "entrypoints",
     "env",
     "esbuild",
@@ -11,16 +12,11 @@
     "postbuild",
     "preinstall",
     "typecheck",
+    "unrs",
     "unstub",
     "vitest",
     "webdeveric"
   ],
   "flagWords": [],
-  "ignorePaths": ["pnpm-lock.yaml", "package-lock.json", "node_modules", ".vscode"],
-  "languageSettings": [
-    {
-      "languageId": "commit-msg",
-      "ignoreRegExpList": ["/^#.*/gm"]
-    }
-  ]
+  "ignorePaths": ["pnpm-lock.yaml", "pnpm-workspace.yaml", "node_modules", ".vscode"]
 }

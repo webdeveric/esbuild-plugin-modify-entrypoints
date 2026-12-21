@@ -1,3 +1,4 @@
+import { dirname, resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
 
 import type { Loader, OnLoadResult, Plugin, PluginBuild } from 'esbuild';
@@ -23,11 +24,13 @@ export const modifyEntrypointsPlugin = (...modifyFunctions: (ModifyFn | ModifyFn
 
     build.onResolve({ filter: /.*/ }, ({ path, resolveDir, kind }) => {
       if (kind === 'entry-point') {
+        const resolvedPath = resolve(resolveDir, path);
+
         return {
-          path,
+          path: resolvedPath,
           namespace: PLUGIN_NAME,
           pluginData: {
-            resolveDir,
+            resolveDir: dirname(resolvedPath),
           },
         };
       }
